@@ -267,10 +267,14 @@ You can ask me questions about India's groundwater resources. What would you lik
         
         if st.button("🏠 Home"):
             st.session_state.messages = [st.session_state.messages[0]]  # Keep welcome message
+            if 'show_chart' in st.session_state:
+                del st.session_state.show_chart
             st.rerun()
         
         if st.button("🗑️ Clear Chat"):
             st.session_state.messages = [st.session_state.messages[0]]  # Keep welcome message
+            if 'show_chart' in st.session_state:
+                del st.session_state.show_chart
             st.rerun()
         
         st.header("💡 Sample Queries")
@@ -362,23 +366,34 @@ You can ask me questions about India's groundwater resources. What would you lik
         elif st.session_state.show_chart == "metric_comp":
             show_metric_comparison()
     
-    # Query input
-    col1, col2 = st.columns([4, 1])
-    with col1:
-        query = st.text_input(
-            "Ask me anything about groundwater data... / भूजल डेटा के बारे में कुछ भी पूछें...",
-            placeholder="e.g., What is the groundwater status in Punjab? / जैसे, पंजाब में भूजल की स्थिति क्या है?",
-            key="query_input"
-        )
-    with col2:
-        if st.button("Send 📤", type="primary"):
-            if query.strip():
-                process_query(query)
-                st.rerun()
+    # Query input with better alignment and Enter key support
+    st.markdown("---")
+    
+    # Create a form to enable Enter key submission
+    with st.form(key="query_form", clear_on_submit=True):
+        query_col1, query_col2 = st.columns([5, 1])
+        with query_col1:
+            query = st.text_input(
+                "Ask me anything about groundwater data... / भूजल डेटा के बारे में कुछ भी पूछें...",
+                placeholder="e.g., What is the groundwater status in Punjab? / जैसे, पंजाब में भूजल की स्थिति क्या है?",
+                key="query_input_form"
+            )
+        with query_col2:
+            st.markdown("<br>", unsafe_allow_html=True)  # Add spacing to align with text input
+            submit_button = st.form_submit_button("Send 📤", type="primary", use_container_width=True)
+        
+        # Process query when form is submitted (Enter key or button click)
+        if submit_button and query.strip():
+            process_query(query)
+            st.rerun()
 
 def process_query(query: str):
     """Process user query and generate response"""
     try:
+        # Clear any existing charts when processing new query
+        if 'show_chart' in st.session_state:
+            del st.session_state.show_chart
+            
         # Add user message
         st.session_state.messages.append({
             'role': 'user',
