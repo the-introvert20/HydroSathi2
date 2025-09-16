@@ -76,7 +76,7 @@ HydroSathi2/
    ```bash
    # Install Ollama if not already installed
    # Then pull the Gemma model
-   ollama pull gemma2:2b
+   ollama pull gemma3:1b
    
    # Start Ollama service
    ollama serve
@@ -162,7 +162,7 @@ HydroSathi2/
 ## 🔧 Configuration
 
 ### Model Settings
-- Default model: `gemma2:2b`
+- Default model: `gemma3:1b`
 - Temperature: 0.7
 - Max tokens: 500
 - Timeout: 30 seconds
@@ -180,7 +180,7 @@ HydroSathi2/
 1. **LLM Offline Error**
    - Ensure Ollama is running: `ollama serve`
    - Check model availability: `ollama list`
-   - Pull model if missing: `ollama pull gemma2:2b`
+   - Pull model if missing: `ollama pull gemma3:1b`
 
 2. **Data Loading Errors**
    - Verify CSV files are in the correct directory
