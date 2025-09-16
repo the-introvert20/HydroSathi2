@@ -7,6 +7,7 @@ from typing import Optional, Dict, Any
 import plotly.express as px
 import plotly.graph_objects as go
 from visualizations import DataVisualizer
+from tts_handler import get_tts_handler
 
 class OllamaInterface:
     def __init__(self, base_url: str = "http://localhost:11434"):
@@ -265,16 +266,45 @@ You can ask me questions about India's groundwater resources. What would you lik
     with st.sidebar:
         st.header("🎛️ Controls")
         
+        # TTS Settings
+        st.markdown("#### 🔊 Voice Settings")
+        tts_handler = get_tts_handler()
+        tts_engines = tts_handler.get_available_engines()
+        
+        # TTS toggle
+        tts_enabled = st.checkbox("🎤 Enable Text-to-Speech", value=True, key="tts_enabled")
+        
+        if tts_enabled:
+            # Show available engines
+            if tts_engines['gtts']:
+                st.success("✅ gTTS (Google) Available")
+            else:
+                st.warning("⚠️ gTTS Unavailable (Internet required)")
+                
+            if tts_engines['pyttsx3']:
+                st.success("✅ pyttsx3 (Offline) Available")
+            else:
+                st.warning("⚠️ pyttsx3 Unavailable")
+            
+            # Voice speed control
+            voice_speed = st.slider("🎛️ Speech Speed", 0.5, 2.0, 1.0, 0.1, key="voice_speed")
+        
+        st.markdown("---")
+        
         if st.button("🏠 Home"):
             st.session_state.messages = [st.session_state.messages[0]]  # Keep welcome message
             if 'show_chart' in st.session_state:
                 del st.session_state.show_chart
+            # Cleanup TTS temp files
+            tts_handler.cleanup_temp_files()
             st.rerun()
         
         if st.button("🗑️ Clear Chat"):
             st.session_state.messages = [st.session_state.messages[0]]  # Keep welcome message
             if 'show_chart' in st.session_state:
                 del st.session_state.show_chart
+            # Cleanup TTS temp files
+            tts_handler.cleanup_temp_files()
             st.rerun()
         
         st.header("💡 Sample Queries")
@@ -354,6 +384,18 @@ You can ask me questions about India's groundwater resources. What would you lik
                 </div>
             </div>
             """, unsafe_allow_html=True)
+            
+            # Add TTS button for assistant messages
+            if st.session_state.get("tts_enabled", True):
+                col1, col2 = st.columns([1, 10])
+                with col1:
+                    if st.button("🔊", key=f"tts_{hash(message['content'])}", help="Listen to response"):
+                        tts_handler = get_tts_handler()
+                        audio_file = tts_handler.generate_audio(message["content"])
+                        if audio_file:
+                            st.audio(audio_file, format="audio/mp3")
+                        else:
+                            st.error("🔇 TTS unavailable")
     
     # Show charts if requested
     if 'show_chart' in st.session_state:
