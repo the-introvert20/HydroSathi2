@@ -4,6 +4,9 @@ import os
 import requests
 import json
 from typing import Optional, Dict, Any
+import plotly.express as px
+import plotly.graph_objects as go
+from visualizations import DataVisualizer
 
 class OllamaInterface:
     def __init__(self, base_url: str = "http://localhost:11434"):
@@ -127,6 +130,36 @@ class DataHandler:
         
         return None
 
+    def get_top_states(self, metric: str, year: str = "2024-25", top_n: int = 10) -> list:
+        """Get top N states for a specific metric"""
+        if year not in self.data_cache:
+            return []
+        
+        df = self.data_cache[year]
+        metric_mappings = {
+            'recharge': 'annual_groundwater_recharge_total_ham',
+            'extraction': 'total_groundwater_extraction_ham',
+            'rainfall': 'rainfall_total_mm',
+            'availability': 'net_groundwater_availability_future_total_ham'
+        }
+        
+        if metric in metric_mappings:
+            col_name = metric_mappings[metric]
+            if col_name in df.columns:
+                top_data = df.nlargest(top_n, col_name)[['state', col_name]]
+                return list(zip(top_data['state'], top_data[col_name]))
+        
+        return []
+
+    def compare_years(self, state: str, metric: str) -> dict:
+        """Compare metric values across years for a state"""
+        comparison = {}
+        for year in self.data_cache.keys():
+            value = self.get_metric_value(state, metric, year)
+            if value is not None:
+                comparison[year] = value
+        return comparison
+
 # Page configuration
 st.set_page_config(
     page_title="HydroSathi - INGRES AI Assistant",
@@ -174,8 +207,24 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 def main():
-    st.title("💧 HydroSathi - INGRES AI Assistant")
-    st.markdown("*Your intelligent companion for India's groundwater resources*")
+    # Header with logo
+    col1, col2 = st.columns([1, 4])
+    with col1:
+        try:
+            logo_files = ["hydrosathilogo.jpg", "hydrosathi_logo.jpg", "hydrosathi_logo.jpeg", "hydrosathi_logo.png"]
+            logo_found = False
+            for logo_file in logo_files:
+                if os.path.exists(logo_file) and os.path.getsize(logo_file) > 0:
+                    st.image(logo_file, width=120)
+                    logo_found = True
+                    break
+            if not logo_found:
+                st.markdown("💧")
+        except Exception:
+            st.markdown("💧")
+    with col2:
+        st.title("HydroSathi - INGRES AI Assistant")
+        st.markdown("*Your intelligent companion for India's groundwater resources*")
     
     # Initialize components
     if 'data_handler' not in st.session_state:
@@ -183,6 +232,9 @@ def main():
     
     if 'ollama' not in st.session_state:
         st.session_state.ollama = OllamaInterface()
+    
+    if 'visualizer' not in st.session_state:
+        st.session_state.visualizer = DataVisualizer(st.session_state.data_handler)
     
     # Initialize chat history
     if 'messages' not in st.session_state:
@@ -235,6 +287,29 @@ You can ask me questions about India's groundwater resources. What would you lik
                 process_query(query)
                 st.rerun()
         
+        st.header("📊 Visualizations")
+        
+        # Chart generation buttons
+        col1, col2 = st.columns(2)
+        
+        with col1:
+            if st.button("📈 Top States Chart", key="top_states"):
+                st.session_state.show_chart = "top_states"
+                st.rerun()
+            
+            if st.button("🥧 Classification Pie", key="pie_chart"):
+                st.session_state.show_chart = "pie_chart"
+                st.rerun()
+        
+        with col2:
+            if st.button("🗺️ State Dashboard", key="state_dash"):
+                st.session_state.show_chart = "state_dash"
+                st.rerun()
+            
+            if st.button("📊 Metric Comparison", key="metric_comp"):
+                st.session_state.show_chart = "metric_comp"
+                st.rerun()
+        
         # System status
         st.header("🔧 System Status")
         data_count = sum(len(df) for df in st.session_state.data_handler.data_cache.values())
@@ -275,6 +350,17 @@ You can ask me questions about India's groundwater resources. What would you lik
                 </div>
             </div>
             """, unsafe_allow_html=True)
+    
+    # Show charts if requested
+    if 'show_chart' in st.session_state:
+        if st.session_state.show_chart == "top_states":
+            show_top_states_chart()
+        elif st.session_state.show_chart == "pie_chart":
+            show_classification_pie()
+        elif st.session_state.show_chart == "state_dash":
+            show_state_selector()
+        elif st.session_state.show_chart == "metric_comp":
+            show_metric_comparison()
     
     # Query input
     col1, col2 = st.columns([4, 1])
@@ -366,6 +452,66 @@ def process_query(query: str):
             'role': 'assistant',
             'content': error_response
         })
+
+def show_top_states_chart():
+    """Show top states chart in main area"""
+    st.header("📈 Top States by Metric")
+    
+    col1, col2 = st.columns(2)
+    with col1:
+        metric = st.selectbox("Select Metric:", ['recharge', 'extraction', 'rainfall', 'availability'])
+    with col2:
+        top_n = st.slider("Number of States:", 5, 20, 10)
+    
+    if st.button("Generate Chart"):
+        fig = st.session_state.visualizer.create_state_comparison_chart(metric, top_n=top_n)
+        st.plotly_chart(fig, use_container_width=True)
+
+def show_classification_pie():
+    """Show classification pie chart"""
+    st.header("🥧 Groundwater Classification Distribution")
+    
+    year = st.selectbox("Select Year:", ['2024-25', '2023-24', '2022-23'])
+    
+    if st.button("Generate Pie Chart"):
+        fig = st.session_state.visualizer.create_classification_pie_chart(year)
+        st.plotly_chart(fig, use_container_width=True)
+
+def show_state_selector():
+    """Show state dashboard selector"""
+    st.header("🗺️ State Dashboard")
+    
+    available_states = st.session_state.data_handler.get_available_states()
+    
+    col1, col2 = st.columns(2)
+    with col1:
+        selected_state = st.selectbox("Select State:", available_states)
+    with col2:
+        year = st.selectbox("Select Year:", ['2024-25', '2023-24', '2022-23'], key="state_year")
+    
+    if st.button("Show Dashboard"):
+        fig = st.session_state.visualizer.create_state_metrics_dashboard(selected_state, year)
+        st.plotly_chart(fig, use_container_width=True)
+        
+        # Also show time series
+        st.subheader(f"Historical Trends for {selected_state}")
+        for metric in ['recharge', 'extraction', 'rainfall']:
+            fig_ts = st.session_state.visualizer.create_time_series_chart(selected_state, metric)
+            st.plotly_chart(fig_ts, use_container_width=True)
+
+def show_metric_comparison():
+    """Show metric comparison visualization"""
+    st.header("📊 Metric Comparison Across States")
+    
+    col1, col2 = st.columns(2)
+    with col1:
+        metric = st.selectbox("Select Metric:", ['recharge', 'extraction', 'rainfall', 'availability'], key="comp_metric")
+    with col2:
+        year = st.selectbox("Select Year:", ['2024-25', '2023-24', '2022-23'], key="comp_year")
+    
+    if st.button("Generate Comparison"):
+        fig = st.session_state.visualizer.create_india_map_visualization(metric, year)
+        st.plotly_chart(fig, use_container_width=True)
 
 if __name__ == "__main__":
     main()
