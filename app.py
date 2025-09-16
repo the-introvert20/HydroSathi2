@@ -1,0 +1,371 @@
+import streamlit as st
+import pandas as pd
+import os
+import requests
+import json
+from typing import Optional, Dict, Any
+
+class OllamaInterface:
+    def __init__(self, base_url: str = "http://localhost:11434"):
+        self.base_url = base_url
+        
+    def generate_response(self, prompt: str, model: str = "gemma3:1b") -> str:
+        try:
+            response = requests.post(
+                f"{self.base_url}/api/generate",
+                json={
+                    "model": model,
+                    "prompt": prompt,
+                    "stream": False
+                },
+                timeout=60
+            )
+            if response.status_code == 200:
+                return response.json().get("response", "Sorry, I couldn't generate a response.")
+            else:
+                return "Sorry, I'm having trouble connecting to the AI model."
+        except requests.exceptions.Timeout:
+            return "Ollama is taking too long to respond. The model might be loading or busy. Please try again."
+        except requests.exceptions.ConnectionError:
+            return "Cannot connect to Ollama. Please make sure Ollama is running with 'ollama serve'."
+        except Exception as e:
+            return f"Error connecting to Ollama: {str(e)}"
+
+class DataHandler:
+    def __init__(self):
+        self.data_cache = {}
+        self.load_data()
+    
+    def load_data(self):
+        csv_files = {
+            "2022-23": "cleaned_groundwater_data_2022-23.csv",
+            "2023-24": "cleaned_groundwater_data_2023-24.csv", 
+            "2024-25": "cleaned_groundwater_data_2024-25.csv"
+        }
+        
+        for year, filename in csv_files.items():
+            if os.path.exists(filename):
+                try:
+                    df = pd.read_csv(filename)
+                    # Clean column names
+                    df.columns = df.columns.str.strip().str.lower().str.replace(' ', '_')
+                    if 'state' in df.columns:
+                        df['state'] = df['state'].str.upper().str.strip()
+                    self.data_cache[year] = df
+                except Exception as e:
+                    st.error(f"Error loading {filename}: {e}")
+
+    def get_state_data(self, state: str, year: str = "2024-25") -> Optional[pd.Series]:
+        if year not in self.data_cache:
+            return None
+        df = self.data_cache[year]
+        if 'state' not in df.columns:
+            return None
+        
+        state_upper = state.upper().strip()
+        match = df[df['state'] == state_upper]
+        return match.iloc[0] if not match.empty else None
+
+    def get_available_states(self) -> list:
+        states = set()
+        for df in self.data_cache.values():
+            if 'state' in df.columns:
+                states.update(df['state'].unique())
+        return sorted(list(states))
+
+    def classify_query(self, query: str) -> Dict[str, Any]:
+        query_lower = query.lower()
+        
+        # Extract state
+        states = self.get_available_states()
+        found_state = None
+        for state in states:
+            if state.lower() in query_lower:
+                found_state = state
+                break
+        
+        # Extract metric
+        metric_keywords = {
+            'recharge': ['recharge', 'recharg'],
+            'extraction': ['extraction', 'extract', 'withdraw'],
+            'rainfall': ['rainfall', 'rain', 'precipitation'],
+            'availability': ['availability', 'available']
+        }
+        
+        found_metric = None
+        for metric, keywords in metric_keywords.items():
+            if any(keyword in query_lower for keyword in keywords):
+                found_metric = metric
+                break
+        
+        return {
+            'state': found_state,
+            'metric': found_metric,
+            'is_structured': found_state is not None and found_metric is not None
+        }
+
+    def get_metric_value(self, state: str, metric: str, year: str = "2024-25") -> Optional[float]:
+        data = self.get_state_data(state, year)
+        if data is None:
+            return None
+        
+        # Exact column mappings based on actual CSV structure
+        metric_mappings = {
+            'recharge': 'annual_groundwater_recharge_total_ham',
+            'extraction': 'total_groundwater_extraction_ham',
+            'rainfall': 'rainfall_total_mm',
+            'availability': 'net_groundwater_availability_future_total_ham'
+        }
+        
+        if metric in metric_mappings:
+            col_name = metric_mappings[metric]
+            if col_name in data.index:
+                try:
+                    return float(data[col_name]) if pd.notna(data[col_name]) else None
+                except (ValueError, TypeError):
+                    return None
+        
+        return None
+
+# Page configuration
+st.set_page_config(
+    page_title="HydroSathi - INGRES AI Assistant",
+    page_icon="💧",
+    layout="wide"
+)
+
+# Custom CSS for dark theme
+st.markdown("""
+<style>
+    .stApp {
+        background-color: #0e1117;
+        color: #ffffff;
+    }
+    .chat-message {
+        padding: 1rem;
+        border-radius: 0.5rem;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: flex-start;
+    }
+    .user-message {
+        background-color: #1e3a8a;
+        margin-left: 20%;
+        flex-direction: row-reverse;
+    }
+    .assistant-message {
+        background-color: #1f2937;
+        margin-right: 20%;
+    }
+    .message-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        margin: 0 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+    }
+    .message-content {
+        flex: 1;
+    }
+</style>
+""", unsafe_allow_html=True)
+
+def main():
+    st.title("💧 HydroSathi - INGRES AI Assistant")
+    st.markdown("*Your intelligent companion for India's groundwater resources*")
+    
+    # Initialize components
+    if 'data_handler' not in st.session_state:
+        st.session_state.data_handler = DataHandler()
+    
+    if 'ollama' not in st.session_state:
+        st.session_state.ollama = OllamaInterface()
+    
+    # Initialize chat history
+    if 'messages' not in st.session_state:
+        st.session_state.messages = []
+        welcome_msg = """नमस्ते! 🙏 Hello! 👋 
+
+I'm HydroSathi, your INGRES (India Ground Water Resource Estimation System) Virtual Assistant.
+
+मैं आपकी सहायता कर सकता हूं:
+🔹 भूजल डेटा और आंकड़े
+🔹 राज्यवार भूजल स्थिति  
+🔹 ऐतिहासिक रुझान और तुलना
+
+I can help you with:
+🔹 Groundwater data and statistics
+🔹 State-wise groundwater status
+🔹 Historical trends and comparisons
+
+आप भारत के भूजल संसाधनों के बारे में प्रश्न पूछ सकते हैं। आप क्या जानना चाहेंगे?
+You can ask me questions about India's groundwater resources. What would you like to know?"""
+        
+        st.session_state.messages.append({
+            'role': 'assistant',
+            'content': welcome_msg
+        })
+    
+    # Sidebar
+    with st.sidebar:
+        st.header("🎛️ Controls")
+        
+        if st.button("🏠 Home"):
+            st.session_state.messages = [st.session_state.messages[0]]  # Keep welcome message
+            st.rerun()
+        
+        if st.button("🗑️ Clear Chat"):
+            st.session_state.messages = [st.session_state.messages[0]]  # Keep welcome message
+            st.rerun()
+        
+        st.header("💡 Sample Queries")
+        sample_queries = [
+            "What is the groundwater recharge in Delhi?",
+            "दिल्ली में भूजल रिचार्ज कितना है?",
+            "Show rainfall data for Maharashtra",
+            "Punjab में extraction rate क्या है?",
+            "Compare groundwater availability across states"
+        ]
+        
+        for i, query in enumerate(sample_queries):
+            if st.button(f"📝 {query[:30]}...", key=f"sample_{i}"):
+                process_query(query)
+                st.rerun()
+        
+        # System status
+        st.header("🔧 System Status")
+        data_count = sum(len(df) for df in st.session_state.data_handler.data_cache.values())
+        st.write(f"📊 Data Records: {data_count}")
+        
+        available_states = st.session_state.data_handler.get_available_states()
+        st.write(f"🗺️ States Available: {len(available_states)}")
+        
+        # Test Ollama connection
+        try:
+            test_response = requests.get("http://localhost:11434/api/tags", timeout=2)
+            if test_response.status_code == 200:
+                st.success("🤖 Ollama Connected")
+            else:
+                st.warning("⚠️ Ollama Connection Issue")
+        except:
+            st.error("❌ Ollama Not Running")
+    
+    # Display chat messages
+    for message in st.session_state.messages:
+        if message['role'] == 'user':
+            st.markdown(f"""
+            <div class="chat-message user-message">
+                <div class="message-avatar" style="background-color: #1e3a8a;">👤</div>
+                <div class="message-content">
+                    <strong>You:</strong><br>
+                    {message['content']}
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+        else:
+            st.markdown(f"""
+            <div class="chat-message assistant-message">
+                <div class="message-avatar" style="background-color: #059669;">🤖</div>
+                <div class="message-content">
+                    <strong>HydroSathi:</strong><br>
+                    {message['content']}
+                </div>
+            </div>
+            """, unsafe_allow_html=True)
+    
+    # Query input
+    col1, col2 = st.columns([4, 1])
+    with col1:
+        query = st.text_input(
+            "Ask me anything about groundwater data... / भूजल डेटा के बारे में कुछ भी पूछें...",
+            placeholder="e.g., What is the groundwater status in Punjab? / जैसे, पंजाब में भूजल की स्थिति क्या है?",
+            key="query_input"
+        )
+    with col2:
+        if st.button("Send 📤", type="primary"):
+            if query.strip():
+                process_query(query)
+                st.rerun()
+
+def process_query(query: str):
+    """Process user query and generate response"""
+    try:
+        # Add user message
+        st.session_state.messages.append({
+            'role': 'user',
+            'content': query
+        })
+        
+        # Classify query
+        classification = st.session_state.data_handler.classify_query(query)
+        
+        if classification['is_structured']:
+            # Handle structured query with direct data lookup
+            state = classification['state']
+            metric = classification['metric']
+            
+            value = st.session_state.data_handler.get_metric_value(state, metric)
+            
+            if value is not None:
+                unit_map = {
+                    'recharge': 'HAM (Hectare-Meters)',
+                    'extraction': 'HAM (Hectare-Meters)', 
+                    'rainfall': 'mm',
+                    'availability': 'HAM (Hectare-Meters)'
+                }
+                
+                unit = unit_map.get(metric, 'units')
+                response = f"The groundwater {metric} in {state} is {value:.2f} {unit}."
+                
+                # Add context with Ollama
+                context_prompt = f"""You are HydroSathi, an AI assistant for India's groundwater data. 
+                A user asked about {metric} in {state}. The data shows {value:.2f} {unit}.
+                
+                Provide additional context about this value - is it good/concerning? What does it mean for the state? 
+                Keep response conversational and informative. Respond in both Hindi and English if appropriate.
+                
+                User query: {query}"""
+                
+                ai_context = st.session_state.ollama.generate_response(context_prompt)
+                response += f"\n\n{ai_context}"
+            else:
+                response = f"I couldn't find {metric} data for {state}. Please check the state name or try a different metric."
+        
+        else:
+            # Handle unstructured query with Ollama
+            available_states = st.session_state.data_handler.get_available_states()
+            
+            context_prompt = f"""You are HydroSathi, an AI assistant for India's groundwater resources (INGRES system).
+            
+            Available states in database: {', '.join(available_states[:10])}...
+            
+            User query: {query}
+            
+            Provide a helpful response about groundwater in India. If they ask about specific data, guide them to ask about:
+            - Groundwater recharge
+            - Groundwater extraction  
+            - Rainfall data
+            - Groundwater availability
+            
+            Be conversational and helpful. Support both Hindi and English."""
+            
+            response = st.session_state.ollama.generate_response(context_prompt)
+        
+        # Add assistant response
+        st.session_state.messages.append({
+            'role': 'assistant',
+            'content': response
+        })
+        
+    except Exception as e:
+        error_response = f"I encountered an error while processing your query: {str(e)}. Please try rephrasing your question."
+        st.session_state.messages.append({
+            'role': 'assistant',
+            'content': error_response
+        })
+
+if __name__ == "__main__":
+    main()

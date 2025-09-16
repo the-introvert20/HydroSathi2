@@ -1,0 +1,64 @@
+GROUNDWATER DATA METADATA FOR CHATBOT
+==================================================
+
+Dataset: Indian States Groundwater Data from INGRES Database (IIT Hyderabad)
+Total Records: 34 states/territories
+Total Columns: 54
+
+AREA CATEGORIES:
+  C: Command Area (irrigated areas)
+  NC: Non-Command Area (non-irrigated areas)
+  PQ: Poor Water Quality areas
+
+UNITS:
+  mm: millimeters (rainfall)
+  ha: hectares (area)
+  ham: hectare-meters (volume)
+  percent: percentage
+
+KEY METRICS:
+  - rainfall_total_mm: Total annual rainfall
+  - total_geographical_area_ha: Total geographical area of state
+  - annual_groundwater_recharge_total_ham: Annual groundwater recharge
+  - extractable_groundwater_resource_total_ham: Available groundwater resources
+  - total_groundwater_extraction_ham: Total groundwater extraction
+  - groundwater_extraction_stage_total_percent: Stage of groundwater extraction
+  - net_groundwater_availability_future_total_ham: Net availability for future use
+  - total_groundwater_availability_fresh_ham: Total fresh groundwater availability
+  - total_groundwater_availability_saline_ham: Total saline groundwater availability
+
+STATES/TERRITORIES INCLUDED:
+   1. ANDAMAN AND NICOBAR ISLANDS
+   2. ARUNACHAL PRADESH
+   3. ASSAM
+   4. BIHAR
+   5. CHANDIGARH
+   6. CHHATTISGARH
+   7. DADRA AND NAGAR HAVELI
+   8. DAMAN AND DIU
+   9. DELHI
+  10. GOA
+  11. GUJARAT
+  12. HARYANA
+  13. HIMACHAL PRADESH
+  14. JAMMU AND KASHMIR
+  15. JHARKHAND
+  16. KARNATAKA
+  17. KERALA
+  18. LADAKH
+  19. LAKSHDWEEP
+  20. MADHYA PRADESH
+  21. MAHARASHTRA
+  22. MANIPUR
+  23. MEGHALAYA
+  24. MIZORAM
+  25. NAGALAND
+  26. PUDUCHERRY
+  27. PUNJAB
+  28. RAJASTHAN
+  29. SIKKIM
+  30. TAMILNADU
+  31. TELANGANA
+  32. TRIPURA
+  33. UTTARAKHAND
+  34. WEST BENGAL

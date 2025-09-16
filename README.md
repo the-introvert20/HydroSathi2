@@ -1,0 +1,230 @@
+# 💧 HydroSathi - AI-driven ChatBot for INGRES
+
+**Your intelligent companion for India's groundwater resources**
+
+HydroSathi is an advanced AI-powered chatbot designed for the INGRES (India Ground Water Resource Estimation System). It provides intelligent access to groundwater data, policies, and guidelines through a hybrid retrieval system combining structured data queries and RAG-based text analysis.
+
+## 🌟 Features
+
+### 🔍 Hybrid Retrieval Strategy
+- **Structured Queries**: Direct CSV/SQL lookups for numerical data
+- **Unstructured Queries**: RAG system with embeddings for policy/guideline questions
+- **Smart Query Classification**: Automatic routing using regex/keywords + LLM fallback
+
+### 🤖 AI-Powered Responses
+- **Gemma 3:1B Integration**: Via Ollama for natural language generation
+- **Contextual Formatting**: Numbers presented with classifications and comparisons
+- **Multilingual Support**: Hindi and English with automatic language detection
+
+### 📊 Interactive Visualizations
+- **Time Series Charts**: Historical trends for states and metrics
+- **Comparison Charts**: State-wise rankings and comparisons
+- **Classification Pie Charts**: Groundwater status distribution
+- **Multi-metric Dashboards**: Comprehensive state overviews
+
+### 🎨 Modern UI/UX
+- **Dark Theme**: Professional and easy on the eyes
+- **Chat Interface**: Smooth conversational experience
+- **Responsive Design**: Works on desktop and mobile
+- **Quick Actions**: Sample queries and shortcuts
+
+## 📁 Project Structure
+
+```
+HydroSathi2/
+├── app.py                              # Main Streamlit application
+├── data_handler.py                     # Structured data processing
+├── rag_system.py                       # RAG implementation with FAISS
+├── llm_interface.py                    # Ollama LLM integration
+├── visualizations.py                   # Plotly chart generation
+├── setup.py                           # Environment setup script
+├── requirements.txt                    # Python dependencies
+├── README.md                          # This file
+├── cleaned_groundwater_data_2022-23.csv
+├── cleaned_groundwater_data_2023-24.csv
+├── cleaned_groundwater_data_2024-25.csv
+├── single_comprehensive_water_dataset.txt
+└── groundwater_data_metadata.txt
+```
+
+## 🚀 Quick Start
+
+### Prerequisites
+- Python 3.8+
+- Ollama installed with Gemma model
+- 16GB RAM recommended
+
+### Installation
+
+1. **Clone/Download the project files**
+
+2. **Run the setup script**:
+   ```bash
+   python setup.py
+   ```
+
+3. **Activate virtual environment**:
+   ```bash
+   # Windows
+   venv\Scripts\activate
+   
+   # Linux/Mac
+   source venv/bin/activate
+   ```
+
+4. **Ensure Ollama is running**:
+   ```bash
+   # Install Ollama if not already installed
+   # Then pull the Gemma model
+   ollama pull gemma2:2b
+   
+   # Start Ollama service
+   ollama serve
+   ```
+
+5. **Run the application**:
+   ```bash
+   streamlit run app.py
+   ```
+
+6. **Open your browser** to `http://localhost:8501`
+
+## 💬 Usage Examples
+
+### Structured Data Queries
+- "What is the groundwater recharge in Delhi for 2024?"
+- "Show me top 5 states with highest rainfall"
+- "Compare Maharashtra and Gujarat groundwater extraction"
+- "What is the groundwater stage in Punjab?"
+
+### Unstructured Policy Queries
+- "Explain groundwater conservation policies"
+- "What are the causes of water pollution?"
+- "How to manage groundwater sustainably?"
+- "What are the water quality guidelines?"
+
+### Multilingual Support
+- "दिल्ली में भूजल रिचार्ज कितना है?" (Hindi)
+- "भूजल संरक्षण नीति क्या है?" (Hindi)
+
+## 🏗️ Architecture
+
+### Data Flow
+1. **Query Input** → Language Detection
+2. **Query Classification** → Structured vs Unstructured
+3. **Data Retrieval**:
+   - Structured: CSV lookup + entity extraction
+   - Unstructured: RAG search + context retrieval
+4. **LLM Processing** → Natural language formatting
+5. **Response Generation** → With visualizations if applicable
+
+### Key Components
+
+#### QueryClassifier
+- Keyword-based classification
+- Entity extraction (state, year, metric)
+- Fallback to LLM for ambiguous queries
+
+#### GroundwaterDataHandler
+- CSV data loading and caching
+- State/metric lookup functions
+- Historical comparison capabilities
+- Classification logic (Safe/Critical/etc.)
+
+#### RAGSystem
+- FAISS vector database
+- Sentence transformer embeddings
+- Chunk-based text retrieval
+- Context optimization
+
+#### OllamaLLM
+- Local Gemma model integration
+- Structured response formatting
+- Error handling and fallbacks
+
+## 📊 Data Sources
+
+### Structured Data (CSV)
+- **34 Indian States/Territories**
+- **54 Metrics** including:
+  - Rainfall (mm)
+  - Groundwater recharge (HAM)
+  - Extraction rates (HAM)
+  - Availability (HAM)
+  - Classification stages (%)
+
+### Unstructured Data (TXT)
+- Water policies and guidelines
+- Conservation strategies
+- Quality standards
+- Management practices
+
+## 🔧 Configuration
+
+### Model Settings
+- Default model: `gemma2:2b`
+- Temperature: 0.7
+- Max tokens: 500
+- Timeout: 30 seconds
+
+### Data Settings
+- Chunk size: 512 characters
+- Overlap: 50 characters
+- Top-K retrieval: 5-10 chunks
+- Max context: 2000 characters
+
+## 🚨 Troubleshooting
+
+### Common Issues
+
+1. **LLM Offline Error**
+   - Ensure Ollama is running: `ollama serve`
+   - Check model availability: `ollama list`
+   - Pull model if missing: `ollama pull gemma2:2b`
+
+2. **Data Loading Errors**
+   - Verify CSV files are in the correct directory
+   - Check file permissions
+   - Ensure files are not corrupted
+
+3. **Memory Issues**
+   - Close other applications
+   - Reduce batch size in embeddings
+   - Use smaller model if available
+
+4. **Slow Response Times**
+   - Check system resources
+   - Reduce context length
+   - Enable caching
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Make your changes
+4. Test thoroughly
+5. Submit a pull request
+
+## 📄 License
+
+This project is developed for educational and research purposes as part of the INGRES system.
+
+## 🙏 Acknowledgments
+
+- **INGRES Team** for groundwater data
+- **IIT Hyderabad** for dataset compilation
+- **Ollama** for local LLM infrastructure
+- **Streamlit** for the web framework
+- **FAISS** for vector search capabilities
+
+## 📞 Support
+
+For issues and questions:
+1. Check the troubleshooting section
+2. Review the logs in the terminal
+3. Ensure all dependencies are installed correctly
+4. Verify Ollama model is running
+
+---
+
+**Built with ❤️ for India's groundwater sustainability**
