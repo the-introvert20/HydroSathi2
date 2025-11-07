@@ -16,6 +16,9 @@ HydroSathi is an advanced AI-powered chatbot designed for the INGRES (India Grou
 - **Contextual Formatting**: Numbers presented with classifications and comparisons
 - **Multilingual Support**: 5 languages (English, Hindi, Bengali, Marathi, Tamil) with automatic translation
 - **Entity Preservation**: Numbers, units, and place names remain accurate during translation
+- **Dual Translation Engine**: Supports both googletrans and deep-translator with automatic fallback
+- **Script-Based Detection**: Automatic language detection using Devanagari, Bengali, Tamil scripts
+- **Marathi Keyword Detection**: Intelligent differentiation between Hindi and Marathi
 
 ### 📊 Interactive Visualizations
 - **Time Series Charts**: Historical trends for states and metrics
@@ -38,13 +41,21 @@ HydroSathi2/
 ├── rag_system.py                       # RAG implementation with FAISS
 ├── llm_interface.py                    # Ollama LLM integration
 ├── visualizations.py                   # Plotly chart generation
-├── translation_handler.py              # Multilingual translation system
+├── translation_handler.py              # Multilingual translation system (deep-translator)
 ├── tts_handler.py                      # Text-to-Speech handler
 ├── setup.py                           # Environment setup script
 ├── requirements.txt                    # Python dependencies
 ├── README.md                          # This file
 ├── MULTILINGUAL_SETUP.md              # Multilingual setup guide
+├── TROUBLESHOOTING.md                 # Translation troubleshooting guide
+├── IMPLEMENTATION_SUMMARY.md          # Complete implementation details
+├── VERIFICATION_CHECKLIST.md          # Testing checklist
+├── QUICK_START.md                     # 3-minute quick start
+├── FIX_NOW.md                         # Translation fix guide
 ├── test_translation.py                # Translation test script
+├── fix_translation.py                 # Automated translation fix tool
+├── fix_translation.bat                # Windows fix script
+├── install_multilingual.bat           # Windows installer
 ├── cleaned_groundwater_data_2022-23.csv
 ├── cleaned_groundwater_data_2023-24.csv
 ├── cleaned_groundwater_data_2024-25.csv
@@ -55,9 +66,10 @@ HydroSathi2/
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Python 3.8+
+- Python 3.8+ (Python 3.13+ recommended for translation support)
 - Ollama installed with Gemma model
 - 16GB RAM recommended
+- Internet connection (for translation features)
 
 ### Installation
 
@@ -87,12 +99,21 @@ HydroSathi2/
    ollama serve
    ```
 
-5. **Run the application**:
+5. **Install translation support**:
+   ```bash
+   # For Python 3.13+ (recommended)
+   pip install deep-translator
+   
+   # OR for Python 3.12 and below
+   pip install googletrans==4.0.0-rc1
+   ```
+
+6. **Run the application**:
    ```bash
    streamlit run app.py
    ```
 
-6. **Open your browser** to `http://localhost:8501`
+7. **Open your browser** to `http://localhost:8501`
 
 ## 💬 Usage Examples
 
@@ -180,6 +201,14 @@ HydroSathi2/
 - Top-K retrieval: 5-10 chunks
 - Max context: 2000 characters
 
+### Translation Settings
+- **Primary Engine**: deep-translator (Python 3.13+ compatible)
+- **Fallback Engine**: googletrans (Python 3.12 and below)
+- **Supported Languages**: English, Hindi, Bengali, Marathi, Tamil
+- **Entity Preservation**: Numbers, units, state names, years
+- **Detection Method**: Script-based + keyword analysis
+- **Placeholder Format**: `{{PLACEHOLDER_TYPE_N}}` for translation safety
+
 ## 🚨 Troubleshooting
 
 ### Common Issues
@@ -204,6 +233,13 @@ HydroSathi2/
    - Reduce context length
    - Enable caching
 
+5. **Translation Not Working**
+   - For Python 3.13+: Use `pip install deep-translator`
+   - For Python 3.12 and below: Use `pip install googletrans==4.0.0-rc1`
+   - Run diagnostic: `python fix_translation.py`
+   - See TROUBLESHOOTING.md for detailed solutions
+   - Check internet connection (required for translation)
+
 ## 🤝 Contributing
 
 1. Fork the repository
@@ -223,14 +259,25 @@ This project is developed for educational and research purposes as part of the I
 - **Ollama** for local LLM infrastructure
 - **Streamlit** for the web framework
 - **FAISS** for vector search capabilities
+- **deep-translator** for multilingual translation support
+- **Google Translate API** for translation services
 
 ## 📞 Support
 
 For issues and questions:
-1. Check the troubleshooting section
-2. Review the logs in the terminal
-3. Ensure all dependencies are installed correctly
-4. Verify Ollama model is running
+1. Check the troubleshooting section above
+2. **Translation issues**: See `TROUBLESHOOTING.md` or run `python fix_translation.py`
+3. **Quick start**: See `QUICK_START.md` for 3-minute setup
+4. **Complete guide**: See `MULTILINGUAL_SETUP.md` for detailed documentation
+5. Review the logs in the terminal
+6. Ensure all dependencies are installed correctly
+7. Verify Ollama model is running
+
+### Quick Fixes
+- **Translation not working**: `pip install deep-translator`
+- **Test translation**: `python test_translation.py`
+- **Fix translation**: `python fix_translation.py`
+- **Clear cache**: `streamlit cache clear`
 
 ---
 
