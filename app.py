@@ -8,6 +8,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 from visualizations import DataVisualizer
 from tts_handler import get_tts_handler
+from translation_handler import get_translation_handler
 
 class OllamaInterface:
     def __init__(self, base_url: str = "http://localhost:11434"):
@@ -237,6 +238,14 @@ def main():
     if 'visualizer' not in st.session_state:
         st.session_state.visualizer = DataVisualizer(st.session_state.data_handler)
     
+    # Initialize translation handler
+    if 'translator' not in st.session_state:
+        st.session_state.translator = get_translation_handler()
+    
+    # Initialize target language
+    if 'target_lang' not in st.session_state:
+        st.session_state.target_lang = 'en'
+    
     # Initialize chat history
     if 'messages' not in st.session_state:
         st.session_state.messages = []
@@ -265,6 +274,57 @@ You can ask me questions about India's groundwater resources. What would you lik
     # Sidebar
     with st.sidebar:
         st.header("🎛️ Controls")
+        
+        # Language Selection
+        st.markdown("#### 🌐 Language / भाषा")
+        translator = st.session_state.translator
+        
+        if translator.is_available():
+            language_options = list(translator.SUPPORTED_LANGUAGES.values())
+            selected_language = st.selectbox(
+                "Select Response Language:",
+                language_options,
+                index=0,  # Default to English
+                key="selected_language"
+            )
+            st.session_state.target_lang = translator.get_language_code(selected_language)
+            translator_info = translator.get_translator_info()
+            st.success(f"✅ Translation Available ({translator_info})")
+        else:
+            st.warning("⚠️ Translation Unavailable")
+            error_msg = translator.get_error_message()
+            st.error(f"Error: {error_msg}")
+            
+            with st.expander("🔧 Fix Translation Issue"):
+                st.markdown("""
+                **Try these steps:**
+                
+                1. **Uninstall old version:**
+                ```bash
+                pip uninstall googletrans
+                ```
+                
+                2. **Install correct version:**
+                ```bash
+                pip install googletrans==4.0.0-rc1
+                ```
+                
+                3. **Restart Streamlit:**
+                - Stop the app (Ctrl+C)
+                - Run: `streamlit run app.py`
+                
+                4. **Check internet connection**
+                - Google Translate requires internet
+                
+                5. **Alternative package (if above fails):**
+                ```bash
+                pip install deep-translator
+                ```
+                """)
+            
+            st.session_state.target_lang = 'en'
+        
+        st.markdown("---")
         
         # TTS Settings
         st.markdown("#### 🔊 Voice Settings")
@@ -311,8 +371,10 @@ You can ask me questions about India's groundwater resources. What would you lik
         sample_queries = [
             "What is the groundwater recharge in Delhi?",
             "दिल्ली में भूजल रिचार्ज कितना है?",
+            "পশ্চিমবঙ্গে ভূগর্ভস্থ জল কত?",
+            "महाराष्ट्रात पाण्याची उपलब्धता किती आहे?",
+            "தமிழ்நாட்டில் நிலத்தடி நீர் நிலை என்ன?",
             "Show rainfall data for Maharashtra",
-            "Punjab में extraction rate क्या है?",
             "Compare groundwater availability across states"
         ]
         
@@ -391,7 +453,9 @@ You can ask me questions about India's groundwater resources. What would you lik
                 with col1:
                     if st.button("🔊", key=f"tts_{hash(message['content'])}", help="Listen to response"):
                         tts_handler = get_tts_handler()
-                        audio_file = tts_handler.generate_audio(message["content"])
+                        # Use target language for TTS
+                        target_lang = st.session_state.get('target_lang', 'en')
+                        audio_file = tts_handler.generate_audio(message["content"], lang=target_lang)
                         if audio_file:
                             st.audio(audio_file, format="audio/mp3")
                         else:
@@ -430,20 +494,30 @@ You can ask me questions about India's groundwater resources. What would you lik
             st.rerun()
 
 def process_query(query: str):
-    """Process user query and generate response"""
+    """Process user query with translation support"""
     try:
+        # Get translator and target language
+        translator = st.session_state.translator
+        target_lang = st.session_state.get('target_lang', 'en')
+        
+        # Detect input language
+        detected_lang = translator.detect_language(query)
+        
+        # Translate query to English for processing
+        query_english = translator.translate(query, 'en', detected_lang) if detected_lang != 'en' else query
+        
         # Clear any existing charts when processing new query
         if 'show_chart' in st.session_state:
             del st.session_state.show_chart
             
-        # Add user message
+        # Add user message (original language)
         st.session_state.messages.append({
             'role': 'user',
             'content': query
         })
         
-        # Classify query
-        classification = st.session_state.data_handler.classify_query(query)
+        # Classify query (using English version)
+        classification = st.session_state.data_handler.classify_query(query_english)
         
         if classification['is_structured']:
             # Handle structured query with direct data lookup
@@ -468,9 +542,9 @@ def process_query(query: str):
                 A user asked about {metric} in {state}. The data shows {value:.2f} {unit}.
                 
                 Provide additional context about this value - is it good/concerning? What does it mean for the state? 
-                Keep response conversational and informative. Respond in both Hindi and English if appropriate.
+                Keep response conversational and informative.
                 
-                User query: {query}"""
+                User query: {query_english}"""
                 
                 ai_context = st.session_state.ollama.generate_response(context_prompt)
                 response += f"\n\n{ai_context}"
@@ -485,7 +559,7 @@ def process_query(query: str):
             
             Available states in database: {', '.join(available_states[:10])}...
             
-            User query: {query}
+            User query: {query_english}
             
             Provide a helpful response about groundwater in India. If they ask about specific data, guide them to ask about:
             - Groundwater recharge
@@ -493,9 +567,13 @@ def process_query(query: str):
             - Rainfall data
             - Groundwater availability
             
-            Be conversational and helpful. Support both Hindi and English."""
+            Be conversational and helpful."""
             
             response = st.session_state.ollama.generate_response(context_prompt)
+        
+        # Translate response to target language if needed
+        if target_lang != 'en':
+            response = translator.translate(response, target_lang, 'en')
         
         # Add assistant response
         st.session_state.messages.append({
@@ -505,6 +583,13 @@ def process_query(query: str):
         
     except Exception as e:
         error_response = f"I encountered an error while processing your query: {str(e)}. Please try rephrasing your question."
+        
+        # Translate error message if needed
+        target_lang = st.session_state.get('target_lang', 'en')
+        if target_lang != 'en':
+            translator = st.session_state.translator
+            error_response = translator.translate(error_response, target_lang, 'en')
+        
         st.session_state.messages.append({
             'role': 'assistant',
             'content': error_response

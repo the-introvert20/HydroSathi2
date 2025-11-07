@@ -14,7 +14,8 @@ HydroSathi is an advanced AI-powered chatbot designed for the INGRES (India Grou
 ### 🤖 AI-Powered Responses
 - **Gemma 3:1B Integration**: Via Ollama for natural language generation
 - **Contextual Formatting**: Numbers presented with classifications and comparisons
-- **Multilingual Support**: Hindi and English with automatic language detection
+- **Multilingual Support**: 5 languages (English, Hindi, Bengali, Marathi, Tamil) with automatic translation
+- **Entity Preservation**: Numbers, units, and place names remain accurate during translation
 
 ### 📊 Interactive Visualizations
 - **Time Series Charts**: Historical trends for states and metrics
@@ -37,9 +38,13 @@ HydroSathi2/
 ├── rag_system.py                       # RAG implementation with FAISS
 ├── llm_interface.py                    # Ollama LLM integration
 ├── visualizations.py                   # Plotly chart generation
+├── translation_handler.py              # Multilingual translation system
+├── tts_handler.py                      # Text-to-Speech handler
 ├── setup.py                           # Environment setup script
 ├── requirements.txt                    # Python dependencies
 ├── README.md                          # This file
+├── MULTILINGUAL_SETUP.md              # Multilingual setup guide
+├── test_translation.py                # Translation test script
 ├── cleaned_groundwater_data_2022-23.csv
 ├── cleaned_groundwater_data_2023-24.csv
 ├── cleaned_groundwater_data_2024-25.csv
@@ -103,9 +108,11 @@ HydroSathi2/
 - "How to manage groundwater sustainably?"
 - "What are the water quality guidelines?"
 
-### Multilingual Support
+### Multilingual Support (5 Languages)
 - "दिल्ली में भूजल रिचार्ज कितना है?" (Hindi)
-- "भूजल संरक्षण नीति क्या है?" (Hindi)
+- "পশ্চিমবঙ্গে ভূগর্ভস্থ জল কত?" (Bengali)
+- "महाराष्ट्रात पाण्याची उपलब्धता किती आहे?" (Marathi)
+- "தமிழ்நாட்டில் நிலத்தடி நீர் நிலை என்ன?" (Tamil)
 
 ## 🏗️ Architecture
 
