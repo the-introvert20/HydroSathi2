@@ -1,283 +1,163 @@
-# 💧 HydroSathi - AI-driven ChatBot for INGRES
+# 💧 HydroSathi - AI Chatbot for INGRES
 
 **Your intelligent companion for India's groundwater resources**
 
-HydroSathi is an advanced AI-powered chatbot designed for the INGRES (India Ground Water Resource Estimation System). It provides intelligent access to groundwater data, policies, and guidelines through a hybrid retrieval system combining structured data queries and RAG-based text analysis.
+HydroSathi is an AI-powered chatbot for the INGRES (India Ground Water Resource Estimation System). It gives users conversational access to groundwater data across Indian states, backed by Groq-hosted LLMs with a local Ollama fallback.
+
+---
 
 ## 🌟 Features
 
-### 🔍 Hybrid Retrieval Strategy
-- **Structured Queries**: Direct CSV/SQL lookups for numerical data
-- **Unstructured Queries**: RAG system with embeddings for policy/guideline questions
-- **Smart Query Classification**: Automatic routing using regex/keywords + LLM fallback
+### 🔍 Query Handling
+- **Structured queries**: Direct CSV lookups for numerical data (recharge, extraction, rainfall, availability)
+- **General queries**: Answered by the LLM with groundwater context
+- **Smart classification**: Keyword and regex routing — no extra round-trip needed for simple data questions
 
-### 🤖 AI-Powered Responses
-- **Gemma 3:1B Integration**: Via Ollama for natural language generation
-- **Contextual Formatting**: Numbers presented with classifications and comparisons
-- **Multilingual Support**: 5 languages (English, Hindi, Bengali, Marathi, Tamil) with automatic translation
-- **Entity Preservation**: Numbers, units, and place names remain accurate during translation
-- **Dual Translation Engine**: Supports both googletrans and deep-translator with automatic fallback
-- **Script-Based Detection**: Automatic language detection using Devanagari, Bengali, Tamil scripts
-- **Marathi Keyword Detection**: Intelligent differentiation between Hindi and Marathi
+### 🤖 AI Backend (tiered)
+- **Primary**: Groq `openai/gpt-oss-120b`
+- **Secondary**: Groq `openai/gpt-oss-20b` (automatic fallback on rate limit or error)
+- **Local fallback**: Any Ollama model the user has installed (auto-detected)
 
-### 📊 Interactive Visualizations
-- **Time Series Charts**: Historical trends for states and metrics
-- **Comparison Charts**: State-wise rankings and comparisons
-- **Classification Pie Charts**: Groundwater status distribution
-- **Multi-metric Dashboards**: Comprehensive state overviews
+### 🌐 Multilingual Support
+- 5 languages: English, Hindi, Bengali, Marathi, Tamil
+- Automatic script-based language detection (Devanagari, Bengali, Tamil)
+- Translation via deep-translator (primary) with Groq LLM as fallback
+- Entity preservation: numbers, units, state names and years stay in English
 
-### 🎨 Modern UI/UX
-- **Dark Theme**: Professional and easy on the eyes
-- **Chat Interface**: Smooth conversational experience
-- **Responsive Design**: Works on desktop and mobile
-- **Quick Actions**: Sample queries and shortcuts
+### 📊 Visualizations
+- Top-states bar charts
+- Classification pie charts
+- State metric dashboards
+- Year-on-year trend charts
+
+### 🔊 Text-to-Speech
+- gTTS (Google) for online use
+- pyttsx3 for offline fallback
+- Respects the selected response language
+
+### 🎨 UI
+- Deep blue-teal water theme
+- Animated card-style chat bubbles
+- Styled input bar and sidebar
+
+---
 
 ## 📁 Project Structure
 
 ```
 HydroSathi2/
 ├── app.py                              # Main Streamlit application
-├── data_handler.py                     # Structured data processing
-├── rag_system.py                       # RAG implementation with FAISS
-├── llm_interface.py                    # Ollama LLM integration
+├── groq_client.py                      # Shared Groq API client + key loader
 ├── visualizations.py                   # Plotly chart generation
-├── translation_handler.py              # Multilingual translation system (deep-translator)
+├── translation_handler.py              # Multilingual translation
 ├── tts_handler.py                      # Text-to-Speech handler
-├── setup.py                           # Environment setup script
 ├── requirements.txt                    # Python dependencies
-├── README.md                          # This file
-├── MULTILINGUAL_SETUP.md              # Multilingual setup guide
-├── TROUBLESHOOTING.md                 # Translation troubleshooting guide
-├── IMPLEMENTATION_SUMMARY.md          # Complete implementation details
-├── VERIFICATION_CHECKLIST.md          # Testing checklist
-├── QUICK_START.md                     # 3-minute quick start
-├── FIX_NOW.md                         # Translation fix guide
-├── test_translation.py                # Translation test script
-├── fix_translation.py                 # Automated translation fix tool
-├── fix_translation.bat                # Windows fix script
-├── install_multilingual.bat           # Windows installer
 ├── cleaned_groundwater_data_2022-23.csv
 ├── cleaned_groundwater_data_2023-24.csv
 ├── cleaned_groundwater_data_2024-25.csv
-├── single_comprehensive_water_dataset.txt
 └── groundwater_data_metadata.txt
 ```
+
+---
 
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Python 3.8+ (Python 3.13+ recommended for translation support)
-- Ollama installed with Gemma model
-- 16GB RAM recommended
-- Internet connection (for translation features)
+- Python 3.9+
+- Internet connection (for Groq API and translation)
+- A Groq API key (free at [console.groq.com](https://console.groq.com))
 
-### Installation
+### Local setup
 
-1. **Clone/Download the project files**
-
-2. **Run the setup script**:
+1. **Install dependencies**
    ```bash
-   python setup.py
+   pip install -r requirements.txt
    ```
 
-3. **Activate virtual environment**:
-   ```bash
-   # Windows
-   venv\Scripts\activate
-   
-   # Linux/Mac
-   source venv/bin/activate
+2. **Add your Groq key** — create a `.env` file:
+   ```
+   GROQ_API_KEY="your-key-here"
    ```
 
-4. **Ensure Ollama is running**:
-   ```bash
-   # Install Ollama if not already installed
-   # Then pull the Gemma model
-   ollama pull gemma3:1b
-   
-   # Start Ollama service
-   ollama serve
-   ```
-
-5. **Install translation support**:
-   ```bash
-   # For Python 3.13+ (recommended)
-   pip install deep-translator
-   
-   # OR for Python 3.12 and below
-   pip install googletrans==4.0.0-rc1
-   ```
-
-6. **Run the application**:
+3. **Run the app**
    ```bash
    streamlit run app.py
    ```
 
-7. **Open your browser** to `http://localhost:8501`
+4. Open `http://localhost:8501`
 
-## 💬 Usage Examples
+### Optional: local Ollama fallback
+If Groq is unavailable the app falls back to any locally running Ollama model automatically. Set `OLLAMA_MODEL=llama3.2` (or any name) to pin a specific model; leave unset to use the first model Ollama reports.
 
-### Structured Data Queries
-- "What is the groundwater recharge in Delhi for 2024?"
-- "Show me top 5 states with highest rainfall"
-- "Compare Maharashtra and Gujarat groundwater extraction"
-- "What is the groundwater stage in Punjab?"
+---
 
-### Unstructured Policy Queries
-- "Explain groundwater conservation policies"
-- "What are the causes of water pollution?"
-- "How to manage groundwater sustainably?"
-- "What are the water quality guidelines?"
+## ☁️ Streamlit Cloud Deploy
 
-### Multilingual Support (5 Languages)
+1. Push the repo to GitHub (`.env` is git-ignored — never commit it)
+2. Go to [share.streamlit.io](https://share.streamlit.io), select the repo, branch `main`, file `app.py`
+3. Under **Settings → Secrets** add:
+   ```toml
+   GROQ_API_KEY = "your-key-here"
+   ```
+4. Deploy — Ollama fallback is dormant on the cloud, which is fine
+
+---
+
+## 💬 Example Queries
+
+**Data queries**
+- "What is the groundwater recharge in Delhi?"
+- "Show rainfall data for Maharashtra"
+- "Compare groundwater availability across states"
+
+**Multilingual**
 - "दिल्ली में भूजल रिचार्ज कितना है?" (Hindi)
 - "পশ্চিমবঙ্গে ভূগর্ভস্থ জল কত?" (Bengali)
 - "महाराष्ट्रात पाण्याची उपलब्धता किती आहे?" (Marathi)
 - "தமிழ்நாட்டில் நிலத்தடி நீர் நிலை என்ன?" (Tamil)
 
-## 🏗️ Architecture
+---
 
-### Data Flow
-1. **Query Input** → Language Detection
-2. **Query Classification** → Structured vs Unstructured
-3. **Data Retrieval**:
-   - Structured: CSV lookup + entity extraction
-   - Unstructured: RAG search + context retrieval
-4. **LLM Processing** → Natural language formatting
-5. **Response Generation** → With visualizations if applicable
+## 📊 Data
 
-### Key Components
+Three CSV files cover 34 Indian states and union territories across three years (2022-23, 2023-24, 2024-25) with 54 metrics including rainfall (mm), groundwater recharge, extraction, and availability (all in HAM — Hectare-Meters), and classification stages.
 
-#### QueryClassifier
-- Keyword-based classification
-- Entity extraction (state, year, metric)
-- Fallback to LLM for ambiguous queries
-
-#### GroundwaterDataHandler
-- CSV data loading and caching
-- State/metric lookup functions
-- Historical comparison capabilities
-- Classification logic (Safe/Critical/etc.)
-
-#### RAGSystem
-- FAISS vector database
-- Sentence transformer embeddings
-- Chunk-based text retrieval
-- Context optimization
-
-#### OllamaLLM
-- Local Gemma model integration
-- Structured response formatting
-- Error handling and fallbacks
-
-## 📊 Data Sources
-
-### Structured Data (CSV)
-- **34 Indian States/Territories**
-- **54 Metrics** including:
-  - Rainfall (mm)
-  - Groundwater recharge (HAM)
-  - Extraction rates (HAM)
-  - Availability (HAM)
-  - Classification stages (%)
-
-### Unstructured Data (TXT)
-- Water policies and guidelines
-- Conservation strategies
-- Quality standards
-- Management practices
+---
 
 ## 🔧 Configuration
 
-### Model Settings
-- Default model: `gemma3:1b`
-- Temperature: 0.7
-- Max tokens: 500
-- Timeout: 30 seconds
+| Setting | Default | Override |
+|---|---|---|
+| Primary LLM | `openai/gpt-oss-120b` on Groq | — |
+| Secondary LLM | `openai/gpt-oss-20b` on Groq | — |
+| Local fallback | Auto-detected Ollama model | `OLLAMA_MODEL` env var |
+| Translation primary | deep-translator | — |
+| Translation fallback | Groq LLM | — |
 
-### Data Settings
-- Chunk size: 512 characters
-- Overlap: 50 characters
-- Top-K retrieval: 5-10 chunks
-- Max context: 2000 characters
-
-### Translation Settings
-- **Primary Engine**: deep-translator (Python 3.13+ compatible)
-- **Fallback Engine**: googletrans (Python 3.12 and below)
-- **Supported Languages**: English, Hindi, Bengali, Marathi, Tamil
-- **Entity Preservation**: Numbers, units, state names, years
-- **Detection Method**: Script-based + keyword analysis
-- **Placeholder Format**: `{{PLACEHOLDER_TYPE_N}}` for translation safety
+---
 
 ## 🚨 Troubleshooting
 
-### Common Issues
+**Chat returns "both unreachable"**
+- Check your `GROQ_API_KEY` is set correctly
+- On Streamlit Cloud, verify the secret is saved and the app is rebooted
 
-1. **LLM Offline Error**
-   - Ensure Ollama is running: `ollama serve`
-   - Check model availability: `ollama list`
-   - Pull model if missing: `ollama pull gemma3:1b`
+**Translation unavailable**
+- Ensure `deep-translator` is installed: `pip install deep-translator`
+- If deep-translator fails (rate limit), Groq translation kicks in automatically
 
-2. **Data Loading Errors**
-   - Verify CSV files are in the correct directory
-   - Check file permissions
-   - Ensure files are not corrupted
+**Data not loading**
+- Verify the three CSV files are in the same directory as `app.py`
 
-3. **Memory Issues**
-   - Close other applications
-   - Reduce batch size in embeddings
-   - Use smaller model if available
-
-4. **Slow Response Times**
-   - Check system resources
-   - Reduce context length
-   - Enable caching
-
-5. **Translation Not Working**
-   - For Python 3.13+: Use `pip install deep-translator`
-   - For Python 3.12 and below: Use `pip install googletrans==4.0.0-rc1`
-   - Run diagnostic: `python fix_translation.py`
-   - See TROUBLESHOOTING.md for detailed solutions
-   - Check internet connection (required for translation)
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
-
-## 📄 License
-
-This project is developed for educational and research purposes as part of the INGRES system.
+---
 
 ## 🙏 Acknowledgments
 
 - **INGRES Team** for groundwater data
 - **IIT Hyderabad** for dataset compilation
-- **Ollama** for local LLM infrastructure
+- **Groq** for hosted LLM inference
 - **Streamlit** for the web framework
-- **FAISS** for vector search capabilities
-- **deep-translator** for multilingual translation support
-- **Google Translate API** for translation services
-
-## 📞 Support
-
-For issues and questions:
-1. Check the troubleshooting section above
-2. **Translation issues**: See `TROUBLESHOOTING.md` or run `python fix_translation.py`
-3. **Quick start**: See `QUICK_START.md` for 3-minute setup
-4. **Complete guide**: See `MULTILINGUAL_SETUP.md` for detailed documentation
-5. Review the logs in the terminal
-6. Ensure all dependencies are installed correctly
-7. Verify Ollama model is running
-
-### Quick Fixes
-- **Translation not working**: `pip install deep-translator`
-- **Test translation**: `python test_translation.py`
-- **Fix translation**: `python fix_translation.py`
-- **Clear cache**: `streamlit cache clear`
+- **deep-translator** for multilingual translation
 
 ---
 
