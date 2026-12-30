@@ -4,5 +4,3 @@ numpy
 plotly
 requests
 gtts==2.4.0
-deep-translator
-pyttsx3==2.90

@@ -791,25 +791,12 @@ You can ask me questions about India's groundwater resources. What would you lik
             st.warning("⚠️ Translation Unavailable")
             error_msg = translator.get_error_message()
             st.error(f"Error: {error_msg}")
-            
+
             with st.expander("🔧 Fix Translation Issue"):
                 st.markdown("""
-                **Try these steps:**
-
-                1. **Install the translation package:**
-                ```bash
-                pip install deep-translator
-                ```
-
-                2. **Or set a Groq API key** (translation falls back to Groq):
+                **Set a Groq API key to enable translation:**
                 - Add `GROQ_API_KEY="..."` to your `.env` file
-
-                3. **Restart Streamlit:**
-                - Stop the app (Ctrl+C)
-                - Run: `streamlit run app.py`
-
-                4. **Check internet connection**
-                - Both translation backends require internet
+                - Or set it in Streamlit Cloud Secrets
                 """)
             
             st.session_state.target_lang = 'en'
@@ -917,14 +904,48 @@ You can ask me questions about India's groundwater resources. What would you lik
             st.caption("Local fallback: Ollama not running (online mode works without it)")
     
     # ── Chat messages ────────────────────────────────────────────────────────
+    import html, re as _re
+
+    def _md_to_html(text: str) -> str:
+        """Convert basic markdown to HTML for rendering inside a bubble."""
+        t = html.escape(text)
+        # Bold
+        t = _re.sub(r'\*\*(.+?)\*\*', r'<strong>\1</strong>', t)
+        # Italic
+        t = _re.sub(r'\*(.+?)\*', r'<em>\1</em>', t)
+        # Inline code
+        t = _re.sub(r'`(.+?)`', r'<code>\1</code>', t)
+        # Bullet points (lines starting with • or -)
+        lines = t.split('\n')
+        out, in_ul = [], False
+        for line in lines:
+            stripped = line.strip()
+            if _re.match(r'^[-•🔹]\s+', stripped):
+                if not in_ul:
+                    out.append('<ul>')
+                    in_ul = True
+                out.append(f'<li>{_re.sub(r"^[-•🔹]\s+", "", stripped)}</li>')
+            else:
+                if in_ul:
+                    out.append('</ul>')
+                    in_ul = False
+                out.append(line)
+        if in_ul:
+            out.append('</ul>')
+        t = '\n'.join(out)
+        # Newlines to <br>
+        t = t.replace('\n', '<br>')
+        return t
+
     for message in st.session_state.messages:
+        content_html = _md_to_html(message['content'])
         if message['role'] == 'user':
             st.markdown(f"""
             <div class="chat-message user-message">
                 <div class="message-avatar">👤</div>
                 <div class="message-content">
                     <div class="message-label">You</div>
-                    <div class="message-body">{message['content']}</div>
+                    <div class="message-body">{content_html}</div>
                 </div>
             </div>
             """, unsafe_allow_html=True)
@@ -934,7 +955,7 @@ You can ask me questions about India's groundwater resources. What would you lik
                 <div class="message-avatar">💧</div>
                 <div class="message-content">
                     <div class="message-label">HydroSathi</div>
-                    <div class="message-body">{message['content']}</div>
+                    <div class="message-body">{content_html}</div>
                 </div>
             </div>
             """, unsafe_allow_html=True)
@@ -950,7 +971,25 @@ You can ask me questions about India's groundwater resources. What would you lik
                         st.audio(audio_file, format="audio/mp3")
                     else:
                         st.error("🔇 TTS unavailable — check internet connection")
-    
+
+    # Auto-scroll to latest message
+    st.components.v1.html("""
+    <script>
+        (function() {
+            function scroll() {
+                var root = window.parent.document;
+                // try the main scrollable block container first
+                var el = root.querySelector('.main .block-container');
+                if (!el) el = root.querySelector('[data-testid="stAppViewContainer"]');
+                if (el) el.scrollTop = el.scrollHeight;
+            }
+            // run immediately and again after a short delay to catch late renders
+            scroll();
+            setTimeout(scroll, 300);
+        })();
+    </script>
+    """, height=0)
+
     # Show charts if requested
     if 'show_chart' in st.session_state:
         if st.session_state.show_chart == "top_states":
