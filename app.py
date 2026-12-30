@@ -250,64 +250,277 @@ st.set_page_config(
     layout="wide"
 )
 
-# Custom CSS for dark theme
+# ── UI styles ────────────────────────────────────────────────────────────────
 st.markdown("""
 <style>
-    .stApp {
-        background-color: #0e1117;
-        color: #ffffff;
-    }
-    .chat-message {
-        padding: 1rem;
-        border-radius: 0.5rem;
-        margin-bottom: 1rem;
-        display: flex;
-        align-items: flex-start;
-    }
-    .user-message {
-        background-color: #1e3a8a;
-        margin-left: 20%;
-        flex-direction: row-reverse;
-    }
-    .assistant-message {
-        background-color: #1f2937;
-        margin-right: 20%;
-    }
-    .message-avatar {
-        width: 40px;
-        height: 40px;
-        border-radius: 50%;
-        margin: 0 10px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
-    }
-    .message-content {
-        flex: 1;
-    }
+/* ── Base ── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+html, body, [class*="css"] {
+    font-family: 'Inter', sans-serif;
+}
+
+.stApp {
+    background: linear-gradient(160deg, #060d1a 0%, #0a1628 50%, #0d1f38 100%);
+    min-height: 100vh;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: #0a1628; }
+::-webkit-scrollbar-thumb { background: #1e4d7b; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #2a6aaa; }
+
+/* ── Header banner ── */
+.hydro-header {
+    background: linear-gradient(135deg, #0d2137 0%, #0f3460 50%, #0d2137 100%);
+    border: 1px solid rgba(30, 120, 180, 0.3);
+    border-radius: 16px;
+    padding: 20px 28px;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 4px 32px rgba(0, 120, 212, 0.15), inset 0 1px 0 rgba(255,255,255,0.05);
+}
+.hydro-header-text h1 {
+    margin: 0 0 4px 0;
+    font-size: 1.75rem;
+    font-weight: 700;
+    background: linear-gradient(90deg, #38bdf8, #7dd3fc, #bae6fd);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.2;
+}
+.hydro-header-text p {
+    margin: 0;
+    color: #94a3b8;
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+.hydro-logo-wrap {
+    flex-shrink: 0;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #0ea5e9, #0369a1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    box-shadow: 0 0 20px rgba(14, 165, 233, 0.4);
+}
+
+/* ── Chat messages ── */
+.chat-message {
+    padding: 14px 18px;
+    border-radius: 16px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    max-width: 80%;
+    animation: fadeSlideIn 0.25s ease;
+}
+@keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+.user-message {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 100%);
+    border: 1px solid rgba(99, 162, 255, 0.25);
+    margin-left: auto;
+    flex-direction: row-reverse;
+    box-shadow: 0 2px 12px rgba(29, 78, 216, 0.3);
+}
+.assistant-message {
+    background: linear-gradient(135deg, #0f2137 0%, #172d47 100%);
+    border: 1px solid rgba(30, 120, 180, 0.2);
+    margin-right: auto;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+}
+
+.message-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+}
+.user-message .message-avatar {
+    background: rgba(255,255,255,0.15);
+}
+.assistant-message .message-avatar {
+    background: linear-gradient(135deg, #0ea5e9, #0369a1);
+    box-shadow: 0 0 10px rgba(14, 165, 233, 0.4);
+}
+
+.message-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    opacity: 0.6;
+}
+.user-message .message-label { text-align: right; }
+.message-body {
+    font-size: 0.925rem;
+    line-height: 1.6;
+    color: #e2e8f0;
+}
+
+/* ── Input bar ── */
+.stForm {
+    background: linear-gradient(135deg, #0d2137, #112944);
+    border: 1px solid rgba(30, 120, 180, 0.3);
+    border-radius: 14px;
+    padding: 14px 18px !important;
+    box-shadow: 0 -2px 20px rgba(0,0,0,0.3);
+}
+.stTextInput > div > div > input {
+    background: rgba(255,255,255,0.05) !important;
+    border: 1px solid rgba(56, 189, 248, 0.25) !important;
+    border-radius: 10px !important;
+    color: #e2e8f0 !important;
+    font-size: 0.925rem !important;
+    padding: 10px 14px !important;
+    transition: border-color 0.2s;
+}
+.stTextInput > div > div > input:focus {
+    border-color: rgba(56, 189, 248, 0.6) !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1) !important;
+}
+.stTextInput > div > div > input::placeholder { color: #64748b !important; }
+.stFormSubmitButton > button {
+    background: linear-gradient(135deg, #0ea5e9, #0369a1) !important;
+    color: white !important;
+    border: none !important;
+    border-radius: 10px !important;
+    font-weight: 600 !important;
+    font-size: 0.9rem !important;
+    letter-spacing: 0.02em !important;
+    transition: opacity 0.2s, transform 0.1s !important;
+    box-shadow: 0 2px 10px rgba(14, 165, 233, 0.35) !important;
+}
+.stFormSubmitButton > button:hover {
+    opacity: 0.9 !important;
+    transform: translateY(-1px) !important;
+}
+
+/* ── Divider ── */
+hr {
+    border: none !important;
+    border-top: 1px solid rgba(30, 120, 180, 0.2) !important;
+    margin: 20px 0 !important;
+}
+
+/* ── Sidebar ── */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #060d1a 0%, #0a1628 100%) !important;
+    border-right: 1px solid rgba(30, 120, 180, 0.15) !important;
+}
+[data-testid="stSidebar"] .stMarkdown h1,
+[data-testid="stSidebar"] .stMarkdown h2,
+[data-testid="stSidebar"] .stMarkdown h3,
+[data-testid="stSidebar"] .stMarkdown h4 {
+    color: #7dd3fc !important;
+    font-size: 0.8rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    margin-bottom: 8px !important;
+}
+[data-testid="stSidebar"] .stButton > button {
+    background: rgba(14, 165, 233, 0.08) !important;
+    border: 1px solid rgba(56, 189, 248, 0.2) !important;
+    color: #94a3b8 !important;
+    border-radius: 8px !important;
+    font-size: 0.8rem !important;
+    transition: background 0.2s, color 0.2s, border-color 0.2s !important;
+    width: 100% !important;
+    text-align: left !important;
+    padding: 6px 10px !important;
+}
+[data-testid="stSidebar"] .stButton > button:hover {
+    background: rgba(14, 165, 233, 0.18) !important;
+    border-color: rgba(56, 189, 248, 0.5) !important;
+    color: #e2e8f0 !important;
+}
+[data-testid="stSidebar"] .stSelectbox label,
+[data-testid="stSidebar"] .stCheckbox label,
+[data-testid="stSidebar"] .stSlider label {
+    color: #94a3b8 !important;
+    font-size: 0.82rem !important;
+}
+[data-testid="stSidebar"] .stSelectbox > div > div {
+    background: rgba(255,255,255,0.04) !important;
+    border: 1px solid rgba(56, 189, 248, 0.2) !important;
+    border-radius: 8px !important;
+}
+
+/* Status badges */
+[data-testid="stSidebar"] .stSuccess,
+[data-testid="stSidebar"] .stInfo,
+[data-testid="stSidebar"] .stWarning,
+[data-testid="stSidebar"] .stError {
+    font-size: 0.78rem !important;
+    padding: 6px 10px !important;
+    border-radius: 8px !important;
+}
+
+/* ── Chart sections ── */
+.chart-section {
+    background: linear-gradient(135deg, #0d2137, #112944);
+    border: 1px solid rgba(30, 120, 180, 0.2);
+    border-radius: 14px;
+    padding: 20px;
+    margin: 16px 0;
+}
+
+/* ── Streamlit default overrides ── */
+.stApp > header { background: transparent !important; }
+.block-container { padding-top: 1.5rem !important; padding-bottom: 2rem !important; }
+[data-testid="stSidebarContent"] { padding-top: 1.5rem; }
 </style>
 """, unsafe_allow_html=True)
 
 def main():
-    # Header with logo
-    col1, col2 = st.columns([1, 4])
-    with col1:
-        try:
-            logo_files = ["hydrosathilogo.jpg", "hydrosathi_logo.jpg", "hydrosathi_logo.jpeg", "hydrosathi_logo.png"]
-            logo_found = False
-            for logo_file in logo_files:
-                if os.path.exists(logo_file) and os.path.getsize(logo_file) > 0:
-                    st.image(logo_file, width=120)
-                    logo_found = True
-                    break
-            if not logo_found:
-                st.markdown("💧")
-        except Exception:
-            st.markdown("💧")
-    with col2:
-        st.title("HydroSathi - INGRES AI Assistant")
-        st.markdown("*Your intelligent companion for India's groundwater resources*")
+    # ── Header ──────────────────────────────────────────────────────────────
+    logo_html = ""
+    logo_files = ["hydrosathilogo.jpg", "hydrosathi_logo.jpg", "hydrosathi_logo.jpeg", "hydrosathi_logo.png"]
+    logo_found = False
+    for logo_file in logo_files:
+        if os.path.exists(logo_file) and os.path.getsize(logo_file) > 0:
+            logo_found = True
+            break
+
+    if logo_found:
+        col_logo, col_title = st.columns([1, 6])
+        with col_logo:
+            st.image(logo_file, width=80)
+        with col_title:
+            st.markdown("""
+            <div class="hydro-header-text" style="padding-top:8px;">
+                <h1>HydroSathi</h1>
+                <p>INGRES AI Assistant &nbsp;·&nbsp; India's Groundwater Resource Explorer</p>
+            </div>
+            """, unsafe_allow_html=True)
+    else:
+        st.markdown("""
+        <div class="hydro-header">
+            <div class="hydro-logo-wrap">💧</div>
+            <div class="hydro-header-text">
+                <h1>HydroSathi</h1>
+                <p>INGRES AI Assistant &nbsp;·&nbsp; India's Groundwater Resource Explorer</p>
+            </div>
+        </div>
+        """, unsafe_allow_html=True)
     
     # Initialize components
     if 'data_handler' not in st.session_state:
@@ -500,36 +713,35 @@ You can ask me questions about India's groundwater resources. What would you lik
         else:
             st.caption("Local fallback: Ollama not running (online mode works without it)")
     
-    # Display chat messages
+    # ── Chat messages ────────────────────────────────────────────────────────
     for message in st.session_state.messages:
         if message['role'] == 'user':
             st.markdown(f"""
             <div class="chat-message user-message">
-                <div class="message-avatar" style="background-color: #1e3a8a;">👤</div>
+                <div class="message-avatar">👤</div>
                 <div class="message-content">
-                    <strong>You:</strong><br>
-                    {message['content']}
+                    <div class="message-label">You</div>
+                    <div class="message-body">{message['content']}</div>
                 </div>
             </div>
             """, unsafe_allow_html=True)
         else:
             st.markdown(f"""
             <div class="chat-message assistant-message">
-                <div class="message-avatar" style="background-color: #059669;">🤖</div>
+                <div class="message-avatar">💧</div>
                 <div class="message-content">
-                    <strong>HydroSathi:</strong><br>
-                    {message['content']}
+                    <div class="message-label">HydroSathi</div>
+                    <div class="message-body">{message['content']}</div>
                 </div>
             </div>
             """, unsafe_allow_html=True)
-            
-            # Add TTS button for assistant messages
+
+            # TTS button for assistant messages
             if st.session_state.get("tts_enabled", True):
-                col1, col2 = st.columns([1, 10])
-                with col1:
+                tts_col, _ = st.columns([1, 14])
+                with tts_col:
                     if st.button("🔊", key=f"tts_{hash(message['content'])}", help="Listen to response"):
                         tts_handler = get_tts_handler()
-                        # Use target language for TTS
                         target_lang = st.session_state.get('target_lang', 'en')
                         audio_file = tts_handler.generate_audio(message["content"], lang=target_lang)
                         if audio_file:
@@ -548,23 +760,20 @@ You can ask me questions about India's groundwater resources. What would you lik
         elif st.session_state.show_chart == "metric_comp":
             show_metric_comparison()
     
-    # Query input with better alignment and Enter key support
+    # ── Query input ──────────────────────────────────────────────────────────
     st.markdown("---")
-    
-    # Create a form to enable Enter key submission
     with st.form(key="query_form", clear_on_submit=True):
-        query_col1, query_col2 = st.columns([5, 1])
+        query_col1, query_col2 = st.columns([6, 1])
         with query_col1:
             query = st.text_input(
-                "Ask me anything about groundwater data... / भूजल डेटा के बारे में कुछ भी पूछें...",
-                placeholder="e.g., What is the groundwater status in Punjab? / जैसे, पंजाब में भूजल की स्थिति क्या है?",
-                key="query_input_form"
+                "💬 Ask about India's groundwater...",
+                placeholder="e.g., What is the groundwater recharge in Punjab?",
+                key="query_input_form",
+                label_visibility="collapsed"
             )
         with query_col2:
-            st.markdown("<br>", unsafe_allow_html=True)  # Add spacing to align with text input
-            submit_button = st.form_submit_button("Send 📤", type="primary", use_container_width=True)
-        
-        # Process query when form is submitted (Enter key or button click)
+            submit_button = st.form_submit_button("Send ➤", type="primary", use_container_width=True)
+
         if submit_button and query.strip():
             process_query(query)
             st.rerun()
