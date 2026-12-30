@@ -924,13 +924,14 @@ You can ask me questions about India's groundwater resources. What would you lik
                 tts_col, _ = st.columns([1, 14])
                 with tts_col:
                     if st.button("🔊", key=f"tts_{hash(message['content'])}", help="Listen to response"):
-                        tts_handler = get_tts_handler()
-                        target_lang = st.session_state.get('target_lang', 'en')
-                        audio_file = tts_handler.generate_audio(message["content"], lang=target_lang)
+                        with st.spinner("Generating audio..."):
+                            tts_handler = get_tts_handler()
+                            target_lang = st.session_state.get('target_lang', 'en')
+                            audio_file = tts_handler.generate_audio(message["content"], lang=target_lang)
                         if audio_file:
                             st.audio(audio_file, format="audio/mp3")
                         else:
-                            st.error("🔇 TTS unavailable")
+                            st.error("🔇 TTS unavailable — check internet connection")
     
     # Show charts if requested
     if 'show_chart' in st.session_state:

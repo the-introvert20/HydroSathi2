@@ -66,33 +66,29 @@ class TTSHandler:
         
         return text
     
-    @st.cache_data
-    def generate_gtts_audio(_self, text: str, lang: str) -> Optional[str]:
-        """Generate audio using gTTS (cached for performance)"""
+    def generate_gtts_audio(self, text: str, lang: str) -> Optional[str]:
+        """Generate audio using gTTS (Google Text-to-Speech)"""
         if not GTTS_AVAILABLE:
             return None
-            
+
         try:
-            # Clean text
-            clean_text = _self.clean_text_for_tts(text)
+            clean_text = self.clean_text_for_tts(text)
             if not clean_text.strip():
                 return None
-            
-            # Generate TTS
+
             tts = gTTS(text=clean_text, lang=lang, slow=False)
-            
-            # Create temporary file
+
             temp_file = tempfile.NamedTemporaryFile(
-                delete=False, 
+                delete=False,
                 suffix='.mp3',
                 prefix='hydrosathi_tts_'
             )
-            
+
             tts.save(temp_file.name)
-            _self.temp_files.append(temp_file.name)
-            
+            self.temp_files.append(temp_file.name)
+
             return temp_file.name
-            
+
         except Exception as e:
             logging.error(f"gTTS failed: {e}")
             return None
