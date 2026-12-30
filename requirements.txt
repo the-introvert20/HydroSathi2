@@ -3,16 +3,6 @@ pandas
 numpy
 plotly
 requests
-ollama
 gtts==2.4.0
-pyttsx3==2.90
-
-# Translation support (choose one based on Python version)
-# For Python 3.13+ (recommended):
 deep-translator
-# For Python 3.12 and below (alternative):
-# googletrans==4.0.0-rc1
-
-# RAG/Vector search
-sentence-transformers
-faiss-cpu
+pyttsx3==2.90

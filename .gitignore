@@ -1,0 +1,14 @@
+# Secrets - never commit
+.env
+*.env
+
+# Python artifacts
+__pycache__/
+*.pyc
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Audio temp files from TTS
+hydrosathi_tts_*.mp3
+hydrosathi_pyttsx3_*.wav

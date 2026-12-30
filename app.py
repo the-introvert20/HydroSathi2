@@ -9,32 +9,113 @@ import plotly.graph_objects as go
 from visualizations import DataVisualizer
 from tts_handler import get_tts_handler
 from translation_handler import get_translation_handler
+from groq_client import groq_available, groq_chat
 
-class OllamaInterface:
-    def __init__(self, base_url: str = "http://localhost:11434"):
-        self.base_url = base_url
-        
-    def generate_response(self, prompt: str, model: str = "gemma3:1b") -> str:
+GROQ_MODELS = ["openai/gpt-oss-120b", "openai/gpt-oss-20b"]
+OLLAMA_BASE_URL = "http://localhost:11434"
+
+LLM_SYSTEM_PROMPT = (
+    "You are HydroSathi, an AI assistant for India's groundwater resources "
+    "(INGRES - India Ground Water Resource Estimation System). Answer clearly, "
+    "conversationally and accurately about groundwater recharge, extraction, "
+    "rainfall and availability across Indian states. When numbers are given in "
+    "the prompt, present them with brief context about what they mean. Keep "
+    "responses concise and helpful."
+)
+
+class LLMInterface:
+    """Tiered LLM backend: Groq gpt-oss-120b -> Groq gpt-oss-20b -> local Ollama.
+
+    The Ollama tier works with any model the user has installed locally:
+    the model is auto-detected from the Ollama server, and can be pinned by
+    setting the OLLAMA_MODEL environment variable.
+    """
+
+    def __init__(self):
+        self.ollama_base_url = OLLAMA_BASE_URL
+        # Optional override, e.g. OLLAMA_MODEL=llama3.2. Empty means auto-detect.
+        self.ollama_model_override = os.environ.get("OLLAMA_MODEL", "").strip()
+        self._resolved_ollama_model = None
+        self.last_backend = None
+
+    def groq_available(self) -> bool:
+        return groq_available()
+
+    def ollama_available(self) -> bool:
+        try:
+            response = requests.get(f"{self.ollama_base_url}/api/tags", timeout=2)
+            return response.status_code == 200
+        except Exception:
+            return False
+
+    def _resolve_ollama_model(self) -> Optional[str]:
+        """Pick an installed Ollama model: the OLLAMA_MODEL override if it is
+        installed, otherwise the first model the local Ollama server reports."""
+        if self._resolved_ollama_model:
+            return self._resolved_ollama_model
+        try:
+            response = requests.get(f"{self.ollama_base_url}/api/tags", timeout=2)
+            if response.status_code != 200:
+                return None
+            models = [m.get("name", "") for m in response.json().get("models", []) if m.get("name")]
+            if not models:
+                return None
+            if self.ollama_model_override:
+                override_base = self.ollama_model_override.split(":")[0]
+                for name in models:
+                    if name.split(":")[0] == override_base:
+                        self._resolved_ollama_model = name
+                        return name
+            self._resolved_ollama_model = models[0]
+            return models[0]
+        except Exception:
+            return None
+
+    def _query_ollama(self, prompt: str) -> Optional[str]:
+        model = self._resolve_ollama_model()
+        if not model:
+            return None
         try:
             response = requests.post(
-                f"{self.base_url}/api/generate",
+                f"{self.ollama_base_url}/api/generate",
                 json={
                     "model": model,
-                    "prompt": prompt,
+                    "prompt": f"{LLM_SYSTEM_PROMPT}\n\n{prompt}",
                     "stream": False
                 },
-                timeout=60
+                timeout=120
             )
             if response.status_code == 200:
-                return response.json().get("response", "Sorry, I couldn't generate a response.")
-            else:
-                return "Sorry, I'm having trouble connecting to the AI model."
-        except requests.exceptions.Timeout:
-            return "Ollama is taking too long to respond. The model might be loading or busy. Please try again."
-        except requests.exceptions.ConnectionError:
-            return "Cannot connect to Ollama. Please make sure Ollama is running with 'ollama serve'."
-        except Exception as e:
-            return f"Error connecting to Ollama: {str(e)}"
+                content = response.json().get("response", "").strip()
+                return content or None
+            return None
+        except Exception:
+            return None
+
+    def generate_response(self, prompt: str) -> str:
+        # Tier 1 and 2: Groq-hosted models, largest first
+        if groq_available():
+            for model in GROQ_MODELS:
+                groq_response = groq_chat(
+                    prompt,
+                    system=LLM_SYSTEM_PROMPT,
+                    model=model,
+                )
+                if groq_response:
+                    self.last_backend = model
+                    return groq_response
+
+        # Tier 3: local Ollama with whatever model is installed
+        ollama_response = self._query_ollama(prompt)
+        if ollama_response:
+            self.last_backend = f"ollama:{self._resolved_ollama_model}"
+            return ollama_response
+
+        return (
+            "Sorry, I couldn't generate a response. The online models (Groq) and the "
+            "local fallback (Ollama) are both unreachable. For local use, start "
+            "Ollama with 'ollama serve'."
+        )
 
 class DataHandler:
     def __init__(self):
@@ -232,8 +313,8 @@ def main():
     if 'data_handler' not in st.session_state:
         st.session_state.data_handler = DataHandler()
     
-    if 'ollama' not in st.session_state:
-        st.session_state.ollama = OllamaInterface()
+    if 'llm' not in st.session_state:
+        st.session_state.llm = LLMInterface()
     
     if 'visualizer' not in st.session_state:
         st.session_state.visualizer = DataVisualizer(st.session_state.data_handler)
@@ -298,28 +379,21 @@ You can ask me questions about India's groundwater resources. What would you lik
             with st.expander("🔧 Fix Translation Issue"):
                 st.markdown("""
                 **Try these steps:**
-                
-                1. **Uninstall old version:**
-                ```bash
-                pip uninstall googletrans
-                ```
-                
-                2. **Install correct version:**
-                ```bash
-                pip install googletrans==4.0.0-rc1
-                ```
-                
-                3. **Restart Streamlit:**
-                - Stop the app (Ctrl+C)
-                - Run: `streamlit run app.py`
-                
-                4. **Check internet connection**
-                - Google Translate requires internet
-                
-                5. **Alternative package (if above fails):**
+
+                1. **Install the translation package:**
                 ```bash
                 pip install deep-translator
                 ```
+
+                2. **Or set a Groq API key** (translation falls back to Groq):
+                - Add `GROQ_API_KEY="..."` to your `.env` file
+
+                3. **Restart Streamlit:**
+                - Stop the app (Ctrl+C)
+                - Run: `streamlit run app.py`
+
+                4. **Check internet connection**
+                - Both translation backends require internet
                 """)
             
             st.session_state.target_lang = 'en'
@@ -414,15 +488,17 @@ You can ask me questions about India's groundwater resources. What would you lik
         available_states = st.session_state.data_handler.get_available_states()
         st.write(f"🗺️ States Available: {len(available_states)}")
         
-        # Test Ollama connection
-        try:
-            test_response = requests.get("http://localhost:11434/api/tags", timeout=2)
-            if test_response.status_code == 200:
-                st.success("🤖 Ollama Connected")
-            else:
-                st.warning("⚠️ Ollama Connection Issue")
-        except:
-            st.error("❌ Ollama Not Running")
+        # LLM backend status: Groq primary chain, Ollama local fallback
+        llm = st.session_state.llm
+        if llm.groq_available():
+            st.success(f"🤖 Groq Connected — {' → '.join(GROQ_MODELS)}")
+        else:
+            st.warning("⚠️ Groq API key not found (set GROQ_API_KEY in .env)")
+        if llm.ollama_available():
+            model_name = llm._resolve_ollama_model()
+            st.info(f"🏠 Local fallback: Ollama ({model_name or 'no model pulled'})")
+        else:
+            st.caption("Local fallback: Ollama not running (online mode works without it)")
     
     # Display chat messages
     for message in st.session_state.messages:
@@ -537,7 +613,7 @@ def process_query(query: str):
                 unit = unit_map.get(metric, 'units')
                 response = f"The groundwater {metric} in {state} is {value:.2f} {unit}."
                 
-                # Add context with Ollama
+                # Add context with the LLM
                 context_prompt = f"""You are HydroSathi, an AI assistant for India's groundwater data. 
                 A user asked about {metric} in {state}. The data shows {value:.2f} {unit}.
                 
@@ -546,13 +622,13 @@ def process_query(query: str):
                 
                 User query: {query_english}"""
                 
-                ai_context = st.session_state.ollama.generate_response(context_prompt)
+                ai_context = st.session_state.llm.generate_response(context_prompt)
                 response += f"\n\n{ai_context}"
             else:
                 response = f"I couldn't find {metric} data for {state}. Please check the state name or try a different metric."
         
         else:
-            # Handle unstructured query with Ollama
+            # Handle unstructured query with the LLM
             available_states = st.session_state.data_handler.get_available_states()
             
             context_prompt = f"""You are HydroSathi, an AI assistant for India's groundwater resources (INGRES system).
@@ -569,7 +645,7 @@ def process_query(query: str):
             
             Be conversational and helpful."""
             
-            response = st.session_state.ollama.generate_response(context_prompt)
+            response = st.session_state.llm.generate_response(context_prompt)
         
         # Translate response to target language if needed
         if target_lang != 'en':
