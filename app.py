@@ -657,7 +657,27 @@ hr {
     border-radius: 8px !important;
 }
 
-/* ── Chart sections ── */
+/* ── TTS button ── */
+.element-container:has(button[kind="secondary"][data-testid="baseButton-secondary"]) {
+    margin-top: -6px;
+    margin-bottom: 8px;
+}
+button[data-testid="baseButton-secondary"]:has(div > p) {
+    background: transparent !important;
+    border: 1px solid rgba(56, 189, 248, 0.2) !important;
+    border-radius: 20px !important;
+    color: #64748b !important;
+    font-size: 0.75rem !important;
+    padding: 3px 10px !important;
+    min-height: unset !important;
+    width: auto !important;
+    transition: border-color 0.2s, color 0.2s !important;
+}
+button[data-testid="baseButton-secondary"]:has(div > p):hover {
+    border-color: rgba(56, 189, 248, 0.5) !important;
+    color: #94a3b8 !important;
+    background: rgba(56, 189, 248, 0.05) !important;
+}
 .chart-section {
     background: linear-gradient(135deg, #0d2137, #112944);
     border: 1px solid rgba(30, 120, 180, 0.2);
@@ -921,17 +941,15 @@ You can ask me questions about India's groundwater resources. What would you lik
 
             # TTS button for assistant messages
             if st.session_state.get("tts_enabled", True):
-                tts_col, _ = st.columns([1, 14])
-                with tts_col:
-                    if st.button("🔊", key=f"tts_{hash(message['content'])}", help="Listen to response"):
-                        with st.spinner("Generating audio..."):
-                            tts_handler = get_tts_handler()
-                            target_lang = st.session_state.get('target_lang', 'en')
-                            audio_file = tts_handler.generate_audio(message["content"], lang=target_lang)
-                        if audio_file:
-                            st.audio(audio_file, format="audio/mp3")
-                        else:
-                            st.error("🔇 TTS unavailable — check internet connection")
+                if st.button("🔊 Listen", key=f"tts_{hash(message['content'])}", help="Listen to response"):
+                    with st.spinner("Generating audio..."):
+                        tts_handler = get_tts_handler()
+                        target_lang = st.session_state.get('target_lang', 'en')
+                        audio_file = tts_handler.generate_audio(message["content"], lang=target_lang)
+                    if audio_file:
+                        st.audio(audio_file, format="audio/mp3")
+                    else:
+                        st.error("🔇 TTS unavailable — check internet connection")
     
     # Show charts if requested
     if 'show_chart' in st.session_state:

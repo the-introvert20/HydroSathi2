@@ -60,9 +60,17 @@ class TTSHandler:
         text = re.sub(r'#{1,6}\s', '', text)          # Headers
         text = re.sub(r'\[.*?\]\(.*?\)', '', text)    # Links
         
-        # Remove special characters that might cause issues
-        text = re.sub(r'[📊📈📉🔍💧🌊⚡🏠🗑️📤]', '', text)  # Emojis
-        text = re.sub(r'\s+', ' ', text).strip()      # Multiple spaces
+        # Strip all emoji and pictographic characters
+        text = re.sub(
+            r'[\U0001F000-\U0001FFFF'   # Misc symbols, emoticons, transport, etc.
+            r'\U00002600-\U000027BF'    # Misc symbols, dingbats
+            r'\U0001F900-\U0001F9FF'    # Supplemental symbols
+            r'\U00002B00-\U00002BFF'    # Misc symbols and arrows
+            r'\U0001FA00-\U0001FA6F'    # Chess, medical symbols
+            r'\U0001FA70-\U0001FAFF'    # Symbols and pictographs extended-A
+            r']', '', text
+        )
+        text = re.sub(r'\s+', ' ', text).strip()
         
         return text
     
